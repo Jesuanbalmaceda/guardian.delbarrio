@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardián del Barrio - Misiones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Confetti JS para la celebración final -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .mission-checkbox:checked + div {
+            background-color: #d1fae5; /* emerald-100 */
+            border-color: #10b981; /* emerald-500 */
+        }
+        .mission-checkbox:checked + div .check-icon {
+            color: #10b981;
+            transform: scale(1.1);
+        }
+        .mission-checkbox:checked + div .mission-title {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+        .smooth-width { transition: width 0.5s ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+    <!-- Header Fijo con Progreso -->
+    <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-50 rounded-b-3xl">
+        <div class="max-w-md mx-auto px-5 py-6">
+            <div class="flex justify-between items-center mb-3">
+                <div>
+                    <h1 class="text-2xl font-black tracking-tight">Guardián del Barrio</h1>
+                    <p class="text-indigo-200 text-sm font-medium">Campaña: Crear la Comisión</p>
+                </div>
+                <div class="bg-indigo-800/50 p-3 rounded-2xl text-center border border-indigo-500/30 shadow-inner">
+                    <div class="text-xs text-indigo-300 font-bold uppercase tracking-wider">Nivel</div>
+                    <div class="text-2xl font-black text-amber-400" id="current-level-display">1</div>
+                </div>
+            </div>
+
+            <!-- Barra de Progreso -->
+            <div class="mt-4">
+                <div class="flex justify-between text-xs font-bold text-indigo-200 mb-1">
+                    <span>Progreso Total</span>
+                    <span id="xp-display">0 / 1200 XP</span>
+                </div>
+                <div class="w-full bg-indigo-900/50 rounded-full h-3 shadow-inner overflow-hidden">
+                    <div id="progress-bar" class="bg-gradient-to-r from-amber-400 to-amber-300 h-3 rounded-full smooth-width relative" style="width: 0%">
+                        <div class="absolute inset-0 bg-white/20 animate-pulse"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-4 py-6 pb-20" id="missions-container">
+        <!-- El contenido se genera con JavaScript -->
+    </main>
+
+    <!-- Botón Flotante para Reiniciar -->
+    <button onclick="resetProgress()" class="fixed bottom-4 right-4 bg-slate-200 hover:bg-slate-300 text-slate-600 w-12 h-12 rounded-full shadow-md flex items-center justify-center transition active:scale-95">
+        <i class="fas fa-undo"></i>
+    </button>
+
+    <script>
+        // --- BASE DE DATOS DE MISIONES ---
+        const gameData = [
+            {
+                level: 1,
+                title: "El Despertar",
+                subtitle: "Comenzando tu camino como líder vecinal.",
+                icon: "fa-compass",
+                color: "blue",
+                missions: [
+                    {
+                        id: "m1",
+                        xp: 100,
+                        title: "Reconocimiento del terreno",
+                        desc: "Escribí a <strong>forodeseguridadtandil@gmail.com</strong> para verificar que en tu barrio no haya una comisión funcionando.",
+                        action: { type: "email", link: "mailto:forodeseguridadtandil@gmail.com", text: "Enviar Correo" }
+                    },
+                    {
+                        id: "m2",
+                        xp: 100,
+                        title: "Lectura de pergaminos antiguos",
+                        desc: "Si no hay comisión, preparate leyendo las reglas del juego.",
+                        links: [
+                            { url: "https://drive.google.com/file/d/1s6deTh92vyJCXlRELo8DtJpkiEL1S8ZA/view?usp=sharing", text: "Ver Reglamento" },
+                            { url: "https://www.mseg.gba.gov.ar/areas/marconormativo/Leyes%20provinciales/ley12.154_seguridad_publica.pdf", text: "Ley Provincial" }
+                        ]
+                    }
+                ]
+            },
+            {
+                level: 2,
+                title: "La Convocatoria",
+                subtitle: "Es hora de reunir a tu equipo.",
+                icon: "fa-users",
+                color: "purple",
+                missions: [
+                    {
+                        id: "m3",
+                        xp: 100,
+                        title: "Reunir a la asamblea",
+                        desc: "Juntá a un grupo de vecinos para contarles qué es el Foro y por qué es importante sumar fuerzas."
+                    },
+                    {
+                        id: "m4",
+                        xp: 100,
+                        title: "Trazar las fronteras",
+                        desc: "Definan entre todos los límites geográficos exactos de la zona de su barrio."
+                    },
+                    {
+                        id: "m5",
+                        xp: 100,
+                        title: "El Bautismo",
+                        desc: "Elijan un nombre épico asociado a un lugar de referencia (Ej: 'Vecinos del Barrio Centinela')."
+                    }
+                ]
+            },
+            {
+                level: 3,
+                title: "El Pacto",
+                subtitle: "Sellando el compromiso en papel.",
+                icon: "fa-scroll",
+                color: "amber",
+                missions: [
+                    {
+                        id: "m6",
+                        xp: 100,
+                        title: "Los Manuscritos Sagrados",
+                        desc: "Descargá y completá los documentos clave con los datos del nuevo barrio.",
+                        links: [
+                            { url: "https://docs.google.com/document/d/1Gw5BIkGoeAh5m-2QFCUZE19so8FE5A25/edit?usp=sharing&ouid=100359030958312481528&rtpof=true&sd=true", text: "Formulario" },
+                            { url: "https://docs.google.com/document/d/1MZ7IX1GQM6SwLgD45YP82l07xEd4-Tip/edit?usp=sharing&ouid=100359030958312481528&rtpof=true&sd=true", text: "Estatuto" },
+                            { url: "https://docs.google.com/document/d/1wgn_-fJN8nvkCbW0x8qoSRuXZEeoWQJr/edit?usp=sharing&ouid=100359030958312481528&rtpof=true&sd=true", text: "Acta Constitutiva" }
+                        ]
+                    },
+                    {
+                        id: "m7",
+                        xp: 100,
+                        title: "Formar el Consejo",
+                        desc: "Armá la lista de autoridades y comunicalo a los vecinos. Si hay otra lista, ¡se vienen elecciones!"
+                    },
+                    {
+                        id: "m8",
+                        xp: 100,
+                        title: "El Respaldo del Pueblo",
+                        desc: "Juntá al menos <strong>30 firmas</strong> de domicilios dentro de tu zona (una por casa)."
+                    },
+                    {
+                        id: "m9",
+                        xp: 100,
+                        title: "La Gran Elección (Opcional)",
+                        desc: "Si hay más de una lista, resuelvan el proceso electoral con ayuda del Foro. Si hay una sola, marcá esta misión como completada."
+                    }
+                ]
+            },
+            {
+                level: 4,
+                title: "La Oficialización",
+                subtitle: "Presentando credenciales ante el reino.",
+                icon: "fa-stamp",
+                color: "emerald",
+                missions: [
+                    {
+                        id: "m10",
+                        xp: 100,
+                        title: "La Entrega Final",
+                        desc: "Llevá todo en papel a Sec. de Protección Ciudadana (Belgrano 920) y mandá todo en digital a forodeseguridadtandil@gmail.com con fotocopias de DNI."
+                    },
+                    {
+                        id: "m11",
+                        xp: 100,
+                        title: "El Sello Real",
+                        desc: "Solicitá la confirmación de la inscripción al Registro de Comisiones Vecinales a las autoridades municipales."
+                    }
+                ]
+            },
+            {
+                level: 5,
+                title: "La Mesa Redonda",
+                subtitle: "Tu asiento te espera.",
+                icon: "fa-chess-king",
+                color: "rose",
+                missions: [
+                    {
+                        id: "m12",
+                        xp: 100,
+                        title: "Tomar tu asiento",
+                        desc: "¡Misión Cumplida! Ya podés participar con voz y voto los primeros miércoles de cada mes en el Foro Municipal."
+                    }
+                ]
+            }
+        ];
+
+        // --- ESTADO DEL JUEGO ---
+        let progressData = JSON.parse(localStorage.getItem('guardian-progress')) || {};
+        const totalXP = gameData.reduce((sum, level) => sum + level.missions.reduce((mSum, m) => mSum + m.xp, 0), 0);
+
+        // --- RENDERIZADO ---
+        function renderGame() {
+            const container = document.getElementById('missions-container');
+            container.innerHTML = '';
+            
+            let currentXP = 0;
+            let currentLevelUnlocked = 1;
+
+            // Calcular nivel actual
+            gameData.forEach(levelBlock => {
+                let levelComplete = true;
+                levelBlock.missions.forEach(m => {
+                    if (progressData[m.id]) {
+                        currentXP += m.xp;
+                    } else {
+                        levelComplete = false;
+                    }
+                });
+                if (levelComplete && currentLevelUnlocked === levelBlock.level) {
+                    currentLevelUnlocked++;
+                }
+            });
+
+            // Limitar el nivel al máximo existente
+            if (currentLevelUnlocked > gameData.length) currentLevelUnlocked = gameData.length;
+
+            // Actualizar UI del Header
+            document.getElementById('current-level-display').innerText = currentLevelUnlocked;
+            document.getElementById('xp-display').innerText = `${currentXP} / ${totalXP} XP`;
+            const percentage = (currentXP / totalXP) * 100;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            // Chequear victoria
+            if (currentXP === totalXP && !progressData.won) {
+                triggerVictory();
+                progressData.won = true;
+                saveProgress();
+            }
+
+            // Dibujar niveles y misiones
+            gameData.forEach((levelBlock, index) => {
+                const isUnlocked = levelBlock.level <= currentLevelUnlocked;
+                const isCompleted = levelBlock.level < currentLevelUnlocked || (currentXP === totalXP);
+                
+                // Color configuration based on status
+                const baseColor = isUnlocked ? levelBlock.color : 'slate';
+                const opacityClass = isUnlocked ? 'opacity-100' : 'opacity-60 grayscale';
+                
+                const levelCard = document.createElement('div');
+                levelCard.className = `fade-in mb-8 ${opacityClass}`;
+                
+                // Cabecera del Nivel
+                let headerHTML = `
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 rounded-2xl bg-${baseColor}-100 text-${baseColor}-600 flex items-center justify-center text-2xl shadow-sm border border-${baseColor}-200">
+                            ${isUnlocked ? `<i class="fas ${levelBlock.icon}"></i>` : `<i class="fas fa-lock"></i>`}
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">Nivel ${levelBlock.level}: ${levelBlock.title}</h2>
+                            <p class="text-sm text-slate-500">${isUnlocked ? levelBlock.subtitle : 'Completá el nivel anterior para desbloquear.'}</p>
+                        </div>
+                    </div>
+                `;
+
+                // Contenedor de misiones
+                let missionsHTML = `<div class="space-y-3 pl-4 border-l-2 border-${baseColor}-200 ml-7">`;
+
+                levelBlock.missions.forEach(mission => {
+                    const isChecked = progressData[mission.id] ? 'checked' : '';
+                    const disabledAttr = !isUnlocked ? 'disabled' : '';
+                    
+                    // Renderizar botones extra si existen
+                    let extraButtons = '';
+                    if (mission.action && isUnlocked) {
+                        extraButtons += `<a href="${mission.action.link}" class="mt-3 inline-block bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-slate-700 transition"><i class="fas fa-envelope mr-1"></i> ${mission.action.text}</a>`;
+                    }
+                    if (mission.links && isUnlocked) {
+                        extraButtons += `<div class="mt-3 flex flex-wrap gap-2">`;
+                        mission.links.forEach(link => {
+                            extraButtons += `<a href="${link.url}" target="_blank" class="bg-${baseColor}-50 text-${baseColor}-700 border border-${baseColor}-200 text-xs font-bold px-3 py-2 rounded-lg hover:bg-${baseColor}-100 transition"><i class="fas fa-external-link-alt mr-1"></i> ${link.text}</a>`;
+                        });
+                        extraButtons += `</div>`;
+                    }
+
+                    missionsHTML += `
+                        <label class="relative block cursor-pointer group">
+                            <input type="checkbox" class="mission-checkbox sr-only" onchange="toggleMission('${mission.id}', ${mission.xp})" ${isChecked} ${disabledAttr}>
+                            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 transition-all duration-300 relative overflow-hidden ${!isUnlocked ? 'bg-slate-50' : 'hover:shadow-md'}">
+                                <div class="flex gap-4">
+                                    <div class="mt-1 flex-shrink-0">
+                                        <div class="w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center check-icon transition-colors">
+                                            <i class="fas fa-check text-xs opacity-0 ${progressData[mission.id] ? 'opacity-100' : ''}"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between items-start">
+                                            <h3 class="font-bold text-slate-700 text-base mission-title transition-colors">${mission.title}</h3>
+                                            <span class="text-xs font-black text-amber-500 bg-amber-50 px-2 py-1 rounded-md">+${mission.xp}</span>
+                                        </div>
+                                        <p class="text-sm text-slate-500 mt-1 leading-relaxed">${mission.desc}</p>
+                                        ${extraButtons}
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    `;
+                });
+
+                missionsHTML += `</div>`;
+                levelCard.innerHTML = headerHTML + (isUnlocked ? missionsHTML : '');
+                container.appendChild(levelCard);
+            });
+
+            // Tarjeta de info extra al final
+            container.innerHTML += `
+                <div class="mt-8 bg-slate-800 text-white p-5 rounded-2xl shadow-lg border-t-4 border-amber-400">
+                    <h3 class="font-bold text-lg mb-2"><i class="fas fa-info-circle text-amber-400 mr-2"></i>¿Dudas en el camino?</h3>
+                    <p class="text-sm text-slate-300 mb-3">Si no estás inscripto podés participar igual del Foro, pero sin voto oficial y la prioridad de palabra la tendrán las comisiones registradas.</p>
+                    <p class="text-sm text-slate-300">Apoyate siempre en el <strong>Foro Municipal</strong> o en otras comisiones para resolver tus dudas.</p>
+                </div>
+            `;
+        }
+
+        // --- LÓGICA DE INTERACCIÓN ---
+        function toggleMission(id, xp) {
+            if (progressData[id]) {
+                delete progressData[id];
+                progressData.won = false; // Reset win state if they uncheck
+            } else {
+                progressData[id] = true;
+                playPopSound();
+            }
+            saveProgress();
+            renderGame();
+        }
+
+        function saveProgress() {
+            localStorage.setItem('guardian-progress', JSON.stringify(progressData));
+        }
+
+        function resetProgress() {
+            if(confirm("¿Estás seguro que querés reiniciar toda tu aventura? Se perderá tu progreso.")){
+                progressData = {};
+                saveProgress();
+                renderGame();
+            }
+        }
+
+        function playPopSound() {
+            // Sonido simple de UI usando AudioContext
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.1);
+            } catch (e) { console.log("Audio not supported"); }
+        }
+
+        function triggerVictory() {
+            // Efecto Confetti
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#f59e0b', '#10b981', '#4f46e5']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#f59e0b', '#10b981', '#4f46e5']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+
+            setTimeout(() => {
+                alert("¡FELICITACIONES! Has completado todas las misiones. Tu barrio ahora está más seguro y organizado. ¡Nos vemos en la mesa del Foro!");
+            }, 500);
+        }
+
+        // Iniciar
+        renderGame();
+    </script>
+</body>
+</html>
